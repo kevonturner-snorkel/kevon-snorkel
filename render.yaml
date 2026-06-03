@@ -1,0 +1,35 @@
+# Deploy: Render Dashboard → Blueprints → New Blueprint Instance → kevon-snorkel repo
+services:
+  - type: worker
+    name: tb3-support-bot
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python main.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: ENABLE_LLM
+        value: "true"
+      - key: ENABLE_WEB_SEARCH
+        value: "true"
+      - key: ENABLE_CONVERSATIONAL_THREADS
+        value: "true"
+      - key: HANDLER_TIMEOUT_SEC
+        value: "22"
+      - key: LLM_TIMEOUT_SEC
+        value: "18"
+      - key: WEB_SEARCH_TIMEOUT_SEC
+        value: "6"
+      - key: PORTKEY_PROVIDER
+        value: anthropic
+      - key: PORTKEY_MODEL
+        value: "@anthropic/claude-opus-4-6"
+      - key: SLACK_BOT_TOKEN
+        sync: false
+      - key: SLACK_APP_TOKEN
+        sync: false
+      - key: PORTKEY_API_KEY
+        sync: false
