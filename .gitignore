@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+__MACOSX/
+*.zip
+Task-Idea*.txt
+rubrics*.txt
+archive/
+logs/
+*.log
+.bot.pid

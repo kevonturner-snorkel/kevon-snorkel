@@ -1,0 +1,353 @@
+﻿Terminal Bench 3 Guidelines
+Terminal Bench 3.0 Guidelines
+Contributor Onboarding and Task Creation Guide
+Purpose: This guide explains how Expert Contributors should create, test, validate, and submit Terminal Bench 3.0 tasks. Contributors will pitch initial task ideas and send completed task ZIP files directly to Kevon and Alejandro via Slack.
+	Quick Start
+Step
+	Expectation
+	1. Calibrate
+	Review the task guidelines, task proposal rubric, and existing tasks to understand the expected quality bar.
+	2. Ideate
+	Define a challenging computer-based task in your area of expertise.
+	3. Validate the idea
+
+
+	Use the task proposal guide and rubric to evaluate whether the task is viable. Claude Code may be used for this step.
+	4. Pitch and Approve
+	Submit your Task Idea and Rubrics via Slack. You must wait for explicit approval before proceeding to creation.
+	5. Create
+
+
+	Implement task files, tests, environment, and validation steps.
+	6. Submit internally
+
+
+	Send the ZIP file and supporting evidence to Kevon and Alejandro via Slack.
+	7. Iterate
+
+
+	The Snorkel team will review the task and request revisions if needed.
+	Core Resources
+Use the links below as the main reference materials for this project.
+* Contributing to Terminal Bench 3.0: main repository and contribution materials
+* Task Proposal Rubric: criteria for evaluating task proposals
+* CLI User Guide: required CLI setup and usage instructions
+* Platform Onboarding: videos, slides, and onboarding resources (no need to browse the rest of the site)
+* Harbor Documentation: Harbor reference documentation
+Task Guidelines
+Before writing a task, review the Task Proposal Rubric, explore this task skeleton, and review the implementation expectations in the Terminal Bench 3.0 documentation.
+Defining a sufficiently difficult task is challenging. The automated judge can miss what makes a task fundamentally difficult, so contributors should be able to explain why their task is hard, meaningful, and realistic.
+🛑 Required: Pre-Development Approval Process
+Contributors must submit their Task Idea and completed Rubrics to Kevon and Alejandro via Slack and WAIT for explicit team approval before beginning full task development. This saves time by avoiding work on low-value tasks that won't be accepted.
+Task Difficulty
+* Tasks should be well beyond the current frontier of model ability.
+* Difficulty should come from meaningful failures rather than arbitrary complexity.
+* Solutions should not be easily findable online.
+* Disabling network access is not a valid way to make a task difficult because Terminal Bench is an open-internet benchmark.
+Updated Difficulty Threshold
+Target pass rate
+	20% or below
+	Model
+	Opus 4.6
+	Minimum trials
+	At least 5 trials
+	Strategies for More Challenging Tasks
+* Long-horizon tasks that take experts hours or days across multiple work sessions
+* Richer environments such as microservices, filesystems, and databases
+* Dynamic environments, such as live traffic simulation in a multi-container task
+* New economically valuable computer-work domains
+* Cross-domain tasks requiring expert knowledge in multiple areas
+* Iterative tasks solved through trial and error rather than simple read-and-solve workflows
+
+
+Python Tasks are not “prohibited” but non-python language tasks are encouraged. 
+NO MORE CYBER SECURITY TASKS ALLOWED.
+
+
+Task Diversity
+Here we will show some examples of good tasks and examples of bad tasks. 
+Good Examples.
+good tasks
+Bad Examples.
+Bad tasks
+Task Diversity
+Terminal Bench 3.0 aims to cover a wider range of realistic and economically valuable computer work. Contributors are encouraged to lean into their strongest domains and expertise, with a particular focus on:
+* Non-Python based task
+* Multi-container problems
+* Multimodal problems
+* Problems requiring GPU resources
+Benchmark inspiration: Apex-Agents, BankerToolBench, Lica GDB, PostTrainBench, FrontierSWE, KernelBench, Legacy-Bench, SWE-fficiency.
+Task Quality
+* The task is something a human would realistically be paid to complete using a computer.
+* The instruction and verifier are clear enough that a solution passes if and only if it successfully completes the instruction.
+* The task is robust over time and on hardware that meets the specified resource requirements.
+* The task can pass automated and manual review. Failed tasks can be iterated on and resubmitted.
+New Task Types for TB3
+GPU Resource Containers
+GPU tasks support new categories of work, including ML training, inference, and kernel optimization. For Terminal Bench 3.0, GPU-based tasks are limited to a single H100.
+[environment]
+gpus = 1
+gpu_types = ["H100"]
+Multi-Container Tasks
+Multi-container tasks ensure that agents cannot directly access backend services or databases that should be abstracted away.
+Development Environment Setup
+
+
+Use the Snorkel Terminal-Bench CLI Documentation tab to install stb, authenticate with the Experts platform, refresh model-testing credentials, initialize tasks in CDG_TBench3.0_Pilot, and run local Harbor checks.
+Note: Terminal Bench 3.0 submissions are still sent internally via Slack; do not use CLI submission commands unless instructed.
+Creating Your Task
+1. Initialize the Task
+harbor tasks init <task-name> --include-canary-strings --metadata-template task-template.toml -p tasks/
+The flags add canary strings to prevent training data contamination and pre-populate task.toml with metadata and config defaults.
+A new task folder is created following the Harbor Task Format:
+Task Structure
+tasks/<task-name>/
+├── instruction.md      # Task instruction for the agent
+├── task.toml           # Configuration and metadata
+├── environment/
+│   ├── Dockerfile      # Container environment setup
+│   └── ...             # Optional data files
+├── solution/
+│   ├── solve.sh        # Reference solution
+│   └── ...
+├── tests/
+│   ├── test.sh         # Test script
+│   └── ...
+└── README.md           # Optional reviewer context
+task.toml
+The task.toml file contains task configuration and metadata.
+[metadata]
+author_name = "" # your name
+author_email = "" # your email
+author_organization = "" # optional
+difficulty_explanation = ""
+solution_explanation = ""
+verification_explanation = ""
+category = ""
+tags = []
+expert_time_estimate_hours = 0
+
+[verifier]
+timeout_sec = 120.0
+
+[agent]
+timeout_sec = 120.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 1
+memory_mb = 2048
+storage_mb = 10240
+gpus = 0
+allow_internet = true
+
+
+
+
+Note: If most of the failures are agent timeouts, please increase the agent timeout_sec to no more than 1800 seconds.
+instruction.md
+* Write instructions as a domain expert without AI assistance when possible.
+* Use absolute paths, such as /app/output.txt.
+* Be explicit about expected output files and formats.
+* Include all information needed to complete the task and nothing more.
+Environment
+* Do not pin apt package versions.
+* Run apt-get update before apt-get install.
+* Clean apt cache with rm -rf /var/lib/apt/lists/*.
+* Dockerfile dependency pinning (using a digest like python:3.11-slim@sha256:<digest> )
+* Do not copy solution or test files into the container.
+* For data files, create environment/data and copy them into the container.
+* Do not commit files larger than 100MB. Use download scripts or contact maintainers if needed.
+Solution
+* The solution folder contains solve.sh and optional helper scripts. Harbor mounts solution/ at /solution/ at runtime. The Oracle agent executes solve.sh to verify that the task is solvable.
+* Using  set -euo pipefail  catch silent bugs
+Tests
+* Test every behavior described in the instruction.
+* Use informative docstrings explaining what each test checks.
+* Reference all expected output files in instruction.md.
+* Make it difficult for agents to cheat.
+README.md
+Optional. Use it to provide reviewer-focused context, design decisions, references, or debugging notes. See the task tutorial for more details.
+Testing Your Task
+1. Set Up API Keys
+Run stb login to authenticate with the Experts platform, and then run stb keys refresh to refresh AI credentials for local testing.
+2. Validate Task Quality
+harbor check "tasks/<task-name>" -m anthropic/claude-opus-4-6
+3. Run the Oracle Agent
+harbor run -p "tasks/<task-name>" -a oracle
+Expected result: reward = 1.0.
+4. Interactive Debugging
+harbor tasks start-env -p "tasks/<task-name>" -e docker -a -i
+5. Run an AI Agent
+harbor run -p "tasks/<task-name>" -a <agent> -m <provider/model>
+Internal Submission Process
+* Contact Kevon and Alejandro.
+* Include the ZIP file.
+* Include validation evidence and any relevant notes.
+* Submit through Slack.
+Running Checks Locally
+# Static checks
+for check in ci_checks/check-*.sh; do bash "$check" tasks/your-task; done
+
+# Autoreview
+harbor check tasks/your-task -r rubrics/task-implementation.toml
+
+# Validation
+harbor run -p tasks/your-task -a oracle
+harbor run -p tasks/your-task -a nop
+Trial Analysis
+# Run a trial with claude-code on opus-4-7
+harbor run -p tasks/your-task --agent claude-code -m anthropic/claude-opus-4-7
+
+# Analyze the resulting trials
+harbor analyze <job-dir> -m sonnet -r rubrics/trial-analysis.toml --job-prompt rubrics/trial-analysis-job.txt
+
+
+
+
+Running Checks Locally
+There is a project called CDG_TBench3.0_Pilot which you will have access to to run summary checks. 
+The Platform Project contains evals that will run once tasks are submitted. You can run all the checks with the Snorkel CLI. 
+Contributor Recognition
+For submissions considered good enough to be accepted, Expert Contributors will receive a payment of $300 USD for tasks that are accepted for submission. And $200 USD for tasks that pass the final review. 
+Contact and Resources
+* If selected, you will be added to #ec-tbench3-0
+* Use the channel for questions and problem reporting.
+* Contact Kevon and Alejandro directly for task submissions or direct help.
+* Harbor Docs: Harbor Documentation
+* Terminus Edition 2.0 resources may be useful, but many materials may not apply to Terminal Bench 3.0.
+
+
+
+
+CLI Documentation
+Snorkel Terminal-Bench CLI Documentation
+The stb command-line tool provides an end-to-end interface for creating, testing, and submitting Terminal-Bench tasks.
+Installation
+Prerequisites
+* Docker installed and running
+* uv package manager
+Install uv
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+Install stb
+uv tool install snorkelai-stb --find-links https://snorkel-python-wheels.s3.us-west-2.amazonaws.com/stb/index.html --python ">=3.12"
+The stb command will be available globally (restart your terminal if needed).
+Verify Installation
+Check the version and available commands:
+stb --version
+stb --help
+
+Getting Started
+Authentication
+stb login
+This opens the Experts platform and displays the API key generation dialog. Click "Generate Key", copy the key, and paste it into your terminal.
+AI Credentials
+Refresh AI credentials if exhausted or expired:
+stb keys refresh
+
+View current credentials:
+stb keys show
+
+Task Submission Workflow
+Overview
+1. Initialize → 2. Develop → 3. Test Locally → 4. Submit Internally → 5. Iterate
+
+1. Initialize Task
+Create a new task folder:
+
+
+stb init my-task-name -p PROJECT_ID -t TEMPLATE_NAME
+You can use either the project name or UUID. If a project has only one template, -t is optional.
+
+
+Examples:
+
+
+# Using project name
+stb init my-task-name -p "CDG_TBench3.0_Pilot" -t base
+
+
+# Using project UUID
+stb init my-task-name -p 674e6f7d-6767-4ae1-b0e4-9a761d5331da -t milestone
+
+2. Develop Your Task
+Edit the generated files in your task folder:
+* instruction.md: Task instructions
+* task.toml: Metadata and configuration
+* environment/Dockerfile: Environment setup
+* solution/solve.sh: Oracle solution
+* tests/test.sh: Verification tests
+3. Testing your task
+Validate Task Quality:
+
+
+harbor check "tasks/<task-name>" -m anthropic/claude-opus-4-6
+
+
+
+Run oracle agent:
+
+
+stb harbor run -a oracle -p ./my-task-name
+
+Test your solution interactively:
+
+
+stb harbor tasks start-env -p ./my-task-name -i
+
+Test with real agents:
+
+
+# Claude Opus 4.6
+stb harbor run -m @anthropic/claude-opus-4-6 -p ./my-task-name
+
+4. Internal Submission
+For Terminal Bench 3.0, the task submission workflow is an internal process and does not use the stb CLI submission commands.
+
+Submission Steps (Quick Start Step 5)
+* Contact Kevon and Alejandro
+* Include the completed task ZIP file
+* Include validation evidence and any relevant notes
+* Submit through Slack
+5. Iterate on Feedback
+The Snorkel team will review the task and request revisions if needed (Quick Start Step 6).
+
+
+
+
+Additional Commands
+Claude Code Integration
+Run Claude Code for interactive development:
+stb claude
+
+Troubleshooting
+* "This folder has already been submitted": Use stb submissions update instead of create.
+* Docker Issues: Ensure Docker Desktop is running. On macOS, enable "Allow the default Docker socket to be used" in Advanced Settings.
+* API Key Issues: Run stb login to re-authenticate.
+* Windows: Note that Windows is not supported.
+Upgrading
+When an update is available, run:
+uv tool upgrade snorkelai-stb --find-links https://snorkel-python-wheels.s3.us-west-2.amazonaws.com/stb/index.html --python ">=3.12"
+
+Uninstallation
+Uninstall CLI
+uv tool uninstall snorkelai-stb
+
+Remove Configuration (Optional)
+rm -rf ~/.config/stb/
+
+Note: Windows is not supported.
+Rate Card
+Rate Schedule
+Last updated: May 12, 2026
+This page lists the most up-to-date and currently active compensation information for the Terminal Bench 3.0 project. If any additional compensation-related information is disseminated or introduced, this page will be updated accordingly and serves as the single source-of-truth for all compensation information on Terminal Bench 3.0
+Task Stage
+	Conditions
+	Base Rate
+	Accepted for Stage I Review
+	Task meets conditional baseline for internal team review
+	$300
+	Accepted Overall: Final Review
+	Task is formally accepted as a complete submission 
+	$200
